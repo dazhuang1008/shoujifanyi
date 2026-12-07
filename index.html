@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00a884">
+<title>翻译</title>
+<style>
+  :root {
+    --brand:#00a884; --brand-dark:#008f72; --bg:#f0f2f5; --card:#ffffff;
+    --text:#111b21; --muted:#54656f; --line:#d1d7db; --soft:#f0f2f5;
+    --danger:#d92d20; --ok:#008f72; --shadow:0 1px 3px rgba(16,24,40,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0b141a; --card:#1b2a33; --text:#e9edef; --muted:#8696a0;
+            --line:#2a3942; --soft:#202d35; --shadow:0 1px 3px rgba(0,0,0,.3); }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:16px; line-height:1.55;
+  }
+  .wrap { max-width:560px; margin:0 auto; padding:12px 14px calc(24px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:6px 2px 12px; }
+  h1 { font-size:18px; font-weight:600; margin:0; }
+  .linkbtn { border:none; background:transparent; color:var(--brand); font-size:14px;
+             padding:8px 10px; cursor:pointer; font-weight:500; }
+  .card { background:var(--card); border-radius:12px; box-shadow:var(--shadow); padding:14px; }
+  .langrow { display:flex; align-items:center; gap:8px; }
+  .langrow select {
+    flex:1; min-width:0; border:1px solid var(--line); border-radius:999px;
+    padding:8px 10px; font-size:14px; font-weight:600; color:var(--brand);
+    background:var(--soft); text-align:center;
+  }
+  .swapbtn {
+    flex:none; width:36px; height:36px; border:none; border-radius:50%;
+    background:transparent; color:var(--brand); font-size:20px; line-height:1;
+    cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;
+  }
+  .swapbtn:active { background:var(--soft); }
+  .customlang[hidden] { display:none; }
+  .customlang input {
+    width:100%; margin-top:10px; padding:10px 12px; font-size:15px; font-family:inherit;
+    border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--text);
+  }
+  textarea {
+    width:100%; border:1px solid var(--line); border-radius:10px; padding:12px;
+    font-size:16px; line-height:1.6; font-family:inherit; color:var(--text);
+    background:var(--card); resize:vertical; outline:none;
+  }
+  textarea:focus { border-color:var(--brand); }
+  #src { min-height:110px; margin-top:12px; }
+  #out { min-height:110px; margin-top:12px; background:var(--soft); }
+  .btns { display:flex; gap:10px; margin-top:12px; }
+  button.act {
+    flex:1; min-height:46px; border:none; border-radius:10px; font-size:16px;
+    font-weight:600; cursor:pointer; font-family:inherit;
+  }
+  .primary { background:var(--brand); color:#fff; }
+  .primary:active { background:var(--brand-dark); }
+  .ghost { background:var(--soft); color:var(--text); border:1px solid var(--line) !important; }
+  .ghost:disabled { opacity:.45; cursor:default; }
+  button.act:disabled { opacity:.5; cursor:default; }
+  .share { background:var(--brand); color:#fff; }
+  .copy { background:var(--soft); color:var(--text); border:1px solid var(--line) !important; }
+  #status { font-size:13px; margin-top:10px; color:var(--muted); }
+  #status:empty { display:none; }
+  #status.ok { color:var(--ok); }
+  #status.bad { color:var(--danger); }
+
+  /* 音视频：次要入口，默认收起，不抢主流程 */
+  .audioToggle {
+    width:100%; display:flex; align-items:center; justify-content:space-between;
+    margin-top:14px; padding:10px 12px; border:1px dashed var(--line);
+    border-radius:10px; background:transparent; color:var(--muted);
+    font-size:14px; font-family:inherit; cursor:pointer; text-align:left;
+  }
+  .audioToggle:active { background:var(--soft); }
+  .audioToggle .chev { font-size:16px; transition:transform .18s ease; }
+  .audioToggle[aria-expanded="true"] .chev { transform:rotate(90deg); }
+  .audiopane {
+    margin-top:10px; padding:12px; border:1px solid var(--line);
+    border-radius:10px; background:var(--soft);
+  }
+  .audiopane[hidden] { display:none; }
+  .audiorow { display:flex; align-items:center; gap:10px; }
+  .filebtn {
+    flex:none; padding:9px 14px; border-radius:9px; font-size:14px; font-weight:600;
+    font-family:inherit; background:var(--card); color:var(--text);
+    border:1px solid var(--line); cursor:pointer;
+  }
+  .filebtn:active { background:var(--soft); }
+  .filename {
+    flex:1; min-width:0; font-size:13px; color:var(--muted);
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .audioplayer { width:100%; margin-top:10px; height:38px; }
+  .audioplayer[hidden] { display:none; }
+  .videoplayer {
+    width:100%; margin-top:10px; max-height:220px; border-radius:8px;
+    background:#000; display:block;
+  }
+  .videoplayer[hidden] { display:none; }
+  .audiopane .btns { margin-top:10px; }
+  .audiopane .btns button { min-height:42px; font-size:15px; }
+
+  .overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:10;
+    display:flex; align-items:center; justify-content:center; padding:16px;
+  }
+  .overlay[hidden] { display:none; }
+  .sheet {
+    width:100%; max-width:420px; background:var(--card); border-radius:14px;
+    padding:16px; box-shadow:0 8px 30px rgba(0,0,0,.2);
+  }
+  .sheet-head { display:flex; align-items:center; justify-content:space-between;
+                font-size:16px; font-weight:600; }
+  .close { border:none; background:transparent; color:var(--muted);
+           font-size:20px; cursor:pointer; padding:4px 8px; }
+  .sheet label { display:block; font-size:13px; color:var(--muted); margin:14px 0 6px; }
+  .sheet input, .sheet select {
+    width:100%; padding:10px; font-size:16px; font-family:inherit;
+    border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text);
+  }
+  .sheet .btns button { min-height:42px; font-size:14px; }
+  #setStatus { font-size:13px; margin-top:10px; }
+  #setStatus:empty { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>翻译</h1>
+    <button class="linkbtn" id="toSettings">设置</button>
+  </header>
+
+  <div class="card">
+    <div class="langrow">
+      <select id="srcLang">
+        <option value="中文" selected>中文</option>
+        <option value="自动检测">自动检测</option>
+        <option value="英语">英语</option>
+        <option value="西班牙语">西班牙语</option>
+        <option value="葡萄牙语">葡萄牙语</option>
+        <option value="法语">法语</option>
+        <option value="德语">德语</option>
+        <option value="意大利语">意大利语</option>
+        <option value="俄语">俄语</option>
+        <option value="阿拉伯语">阿拉伯语</option>
+        <option value="日语">日语</option>
+        <option value="韩语">韩语</option>
+        <option value="__other__">其他语言…</option>
+      </select>
+      <button class="swapbtn" id="swapBtn" title="交换语言">⇄</button>
+      <select id="tgtLang">
+        <option value="西班牙语" selected>西班牙语</option>
+        <option value="中文">中文</option>
+        <option value="英语">英语</option>
+        <option value="葡萄牙语">葡萄牙语</option>
+        <option value="法语">法语</option>
+        <option value="德语">德语</option>
+        <option value="意大利语">意大利语</option>
+        <option value="俄语">俄语</option>
+        <option value="阿拉伯语">阿拉伯语</option>
+        <option value="日语">日语</option>
+        <option value="韩语">韩语</option>
+        <option value="__other__">其他语言…</option>
+      </select>
+    </div>
+    <div class="customlang" id="srcCustomWrap" hidden>
+      <input id="srcCustom" placeholder="源语言">
+    </div>
+    <div class="customlang" id="tgtCustomWrap" hidden>
+      <input id="tgtCustom" placeholder="目标语言">
+    </div>
+
+    <textarea id="src" placeholder="输入文字"></textarea>
+    <div class="btns">
+      <button class="act primary" id="transBtn">译 ⇧</button>
+    </div>
+    <textarea id="out" placeholder="译文"></textarea>
+    <div class="btns">
+      <button class="act copy" id="copyBtn">复制</button>
+      <button class="act share" id="shareBtn">分享 →</button>
+    </div>
+
+    <button class="audioToggle" id="audioToggle" aria-expanded="false">
+      <span>🎙 语音 / 视频转文字</span><span class="chev">›</span>
+    </button>
+    <div class="audiopane" id="audiopane" hidden>
+      <div class="audiorow">
+        <button class="filebtn" id="pickBtn">选择文件</button>
+        <input type="file" id="audioFile" hidden>
+        <span class="filename" id="audioName"></span>
+      </div>
+      <audio class="audioplayer" id="audioPreview" controls hidden></audio>
+      <video class="videoplayer" id="videoPreview" controls playsinline hidden></video>
+      <div class="btns">
+        <button class="act primary" id="asrBtn" disabled>转写并翻译</button>
+      </div>
+    </div>
+
+    <div id="status"></div>
+  </div>
+
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>设置</span>
+      <button class="close" id="closeSettings">✕</button>
+    </div>
+    <label for="apiKey">DeepSeek Key</label>
+    <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off">
+    <label for="model">模型</label>
+    <select id="model">
+      <option value="deepseek-chat">deepseek-chat</option>
+      <option value="deepseek-reasoner">deepseek-reasoner</option>
+    </select>
+    <div class="btns">
+      <button class="act primary" id="saveBtn">保存</button>
+      <button class="act ghost" id="testBtn">测试</button>
+    </div>
+    <div id="setStatus"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var API = "https://api.deepseek.com/chat/completions";
+  // DeepSeek 官方 ASR：同一个 Key、同一个域名，浏览器可直连（CORS 回显任意 Origin，含 file:// 的 null）
+  var ASR_API = "https://api.deepseek.com/v1/tools/asr";
+  var ASR_MAX = 8 * 1024 * 1024; // 官方上限 8 MiB
+  var PRESET_LANGS = ["中文","英语","西班牙语","葡萄牙语","法语","德语","意大利语","俄语","阿拉伯语","日语","韩语"];
+  var LANG_FULL = {
+    "中文":"中文（Chinese）", "英语":"英语（English）", "西班牙语":"西班牙语（Spanish）",
+    "葡萄牙语":"葡萄牙语（Portuguese）", "法语":"法语（French）", "德语":"德语（German）",
+    "意大利语":"意大利语（Italian）", "俄语":"俄语（Russian）", "阿拉伯语":"阿拉伯语（Arabic）",
+    "日语":"日语（Japanese）", "韩语":"韩语（Korean）"
+  };
+
+  var mem = {};
+  function sg(k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] || null; } }
+  function ss(k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) {} }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var src = $("src"), out = $("out"), statusEl = $("status");
+  var transBtn = $("transBtn");
+  var copyBtn = $("copyBtn"), shareBtn = $("shareBtn");
+
+  var cache = {};
+  var busy = false;
+
+  function displayLangName(name) { return LANG_FULL[name] || name; }
+  function isSpanish(name) {
+    var n = String(name || "").trim().toLowerCase();
+    return n === "es" || n.indexOf("西班牙") !== -1 || n.indexOf("西语") !== -1 || n.indexOf("spanish") !== -1;
+  }
+
+  function getLang(prefix) {
+    var sel = $(prefix + "Lang");
+    return sel.value === "__other__" ? ($(prefix + "Custom").value || "").trim() : sel.value;
+  }
+  function persistLang(prefix) {
+    ss(prefix + "LangValue", getLang(prefix));
+  }
+  function setLang(prefix, value, noPersist) {
+    var sel = $(prefix + "Lang");
+    var wrap = $(prefix + "CustomWrap");
+    var custom = $(prefix + "Custom");
+    if (!value || (prefix === "tgt" && value === "自动检测")) {
+      value = prefix === "src" ? "中文" : "西班牙语";
+    }
+    if (PRESET_LANGS.indexOf(value) !== -1 || (prefix === "src" && value === "自动检测")) {
+      sel.value = value;
+      custom.value = "";
+      wrap.hidden = true;
+    } else {
+      sel.value = "__other__";
+      custom.value = value;
+      wrap.hidden = false;
+    }
+    if (!noPersist) persistLang(prefix);
+  }
+  function clearOutput() {
+    out.value = "";
+    setStatus("");
+  }
+  function initLang(prefix, defaultName) {
+    var sel = $(prefix + "Lang");
+    var wrap = $(prefix + "CustomWrap");
+    var custom = $(prefix + "Custom");
+    setLang(prefix, sg(prefix + "LangValue") || defaultName);
+    sel.addEventListener("change", function () {
+      wrap.hidden = sel.value !== "__other__";
+      persistLang(prefix);
+      clearOutput();
+    });
+    custom.addEventListener("input", function () {
+      persistLang(prefix);
+      clearOutput();
+    });
+  }
+  function swappedPair(a, b) {
+    a = a || "中文";
+    b = b || "西班牙语";
+    return [b, a === "自动检测" ? "中文" : a];
+  }
+  function swapLangs() {
+    var pair = swappedPair(getLang("src"), getLang("tgt"));
+    setLang("src", pair[0]);
+    setLang("tgt", pair[1]);
+    clearOutput();
+  }
+
+  function setStatus(text, kind) {
+    statusEl.textContent = text || "";
+    statusEl.className = kind || "";
+  }
+
+  // ===== 任意语言互译；中→西特例（最高优先级） =====
+  function buildSystemPrompt(srcName, tgtName) {
+    var task = srcName === "自动检测"
+      ? "先自动识别用户消息的源语言，再把它完整翻译成" + displayLangName(tgtName) + "。"
+      : "把用户消息从" + displayLangName(srcName) + "翻译成" + displayLangName(tgtName) + "。";
+    var special = "";
+    if (isSpanish(tgtName)) {
+      special =
+        "【中译西特例，最高优先级】当源消息是中文（包括自动检测识别为中文）且目标语言为西班牙语时：" +
+        "1) 原文中的“你”和“您”必须全部翻译成西班牙语敬称 usted；严格禁止使用 tú、vos 及其任何变位；" +
+        "示例：中文“你发货了吗”必须译成“Ha enviado la mercancía”，不能译成“Has enviado...”；中文“您能报价吗”必须译成“Puede cotizar”，不能译成“Puedes cotizar”；" +
+        "2) 严格禁止在句首添加 ¿，疑问句也不得添加 ¿，只保留句末问号 ?；";
+    }
+    return "你是外贸聊天翻译引擎。任务：" + task + special +
+      "规则：1) 输出 JSON 对象，格式为 {\"t\": \"译文\", \"lang\": \"目标语言代码\"}；" +
+      "2) 数字、价格、型号、货币、金额、日期、链接、品牌名保持原样；" +
+      "3) 语气口语化、友好，符合外贸聊天场景，不要加任何解释或注释；" +
+      "4) 消息本身已是目标语言的，原样返回。";
+  }
+
+  function callDeepSeek(body) {
+    var key = sg("dsKey");
+    if (!key) return Promise.reject(new Error("未设置 API Key"));
+    return fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        if (!r.ok) throw new Error("DeepSeek 接口错误 " + r.status + "：" + t.slice(0, 200));
+        try { return JSON.parse(t); }
+        catch (e) { throw new Error("返回不是 JSON：" + t.slice(0, 200)); }
+      });
+    }, function (e) {
+      throw new Error("网络请求失败：" + e.message);
+    });
+  }
+
+  function translate(text, srcName, tgtName) {
+    var body = {
+      model: sg("dsModel") || "deepseek-chat",
+      messages: [
+        { role: "system", content: buildSystemPrompt(srcName, tgtName) },
+        { role: "user", content: "【要翻译的消息】\n" + text }
+      ],
+      temperature: 0.1,
+      max_tokens: 2000,
+      response_format: { type: "json_object" }
+    };
+    return callDeepSeek(body).then(function (data) {
+      var content = "";
+      try {
+        content = (data.choices[0].message.content || "").trim();
+        content = content.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+        var parsed = JSON.parse(content);
+        var t = typeof parsed.t === "string" ? parsed.t.trim() : "";
+        if (!t) throw new Error("译文为空");
+        if (isSpanish(tgtName)) t = t.replace(/¿/g, "");
+        return { translation: t, lang: typeof parsed.lang === "string" ? parsed.lang : "" };
+      } catch (e) {
+        if (e.message === "译文为空") throw e;
+        throw new Error("译文解析失败，原始返回：" + content.slice(0, 200));
+      }
+    });
+  }
+
+  function doTranslate() {
+    if (busy) return;
+    var text = (src.value || "").trim();
+    var srcName = getLang("src"), tgtName = getLang("tgt");
+    if (!srcName) return setStatus("请填源语言", "bad");
+    if (!tgtName) return setStatus("请填目标语言", "bad");
+    if (!text) return setStatus("请先输入文字", "bad");
+
+    var key = "out:" + srcName + ">" + tgtName + ":" + text;
+
+    function apply() {
+      out.value = cache[key].translation;
+    }
+
+    if (cache[key]) {
+      apply();
+      setStatus("已译成 " + tgtName + " · 缓存", "ok");
+      return;
+    }
+
+    busy = true;
+    transBtn.textContent = "…";
+    transBtn.disabled = true;
+    setStatus("翻译中…", "");
+
+    translate(text, srcName, tgtName).then(function (r) {
+      cache[key] = r;
+      apply();
+      setStatus("已译成 " + tgtName, "ok");
+    }).catch(function (e) {
+      setStatus(e.message || "翻译失败", "bad");
+    }).then(function () {
+      busy = false;
+      transBtn.textContent = "译 ⇧";
+      transBtn.disabled = false;
+    });
+  }
+
+  function outText() { return (out.value || "").trim(); }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function doCopy() {
+    var t = outText();
+    if (!t) return setStatus("无译文", "bad");
+    copyText(t).then(function (ok) {
+      setStatus(ok ? "已复制" : "复制失败", ok ? "ok" : "bad");
+    });
+  }
+
+  function doShare() {
+    var t = outText();
+    if (!t) return setStatus("无译文", "bad");
+    if (navigator.share) {
+      navigator.share({ text: t }).then(function () {
+        setStatus("已分享", "ok");
+      }).catch(function (e) {
+        if (e && e.name === "AbortError") return;
+        copyText(t).then(function (ok) {
+          setStatus(ok ? "已复制" : "分享失败", ok ? "ok" : "bad");
+        });
+      });
+    } else {
+      copyText(t).then(function (ok) {
+        setStatus(ok ? "已复制" : "分享失败", ok ? "ok" : "bad");
+      });
+    }
+  }
+
+  // ===== 音视频：DeepSeek 官方 ASR 直连 =====
+  // 视频文件在本机用 decodeAudioData 直接解出音轨，再转成 16 位 PCM WAV 上传；
+  // 视频本身不上传，只有抽出来的音频发给 ASR。
+  var audioToggle = $("audioToggle"), audiopane = $("audiopane");
+  var pickBtn = $("pickBtn"), audioFile = $("audioFile");
+  var audioName = $("audioName"), asrBtn = $("asrBtn");
+  var audioPreview = $("audioPreview"), videoPreview = $("videoPreview");
+  var asrBusy = false, mediaURL = null, formatTag = "";
+  var nameBase = "", durText = "";
+  var VIDEO_EXT = /\.(mp4|m4v|mov|3gp|3g2|webm|mkv|avi|flv|wmv|mpeg|mpg|mts|ts)$/i;
+  var AUDIO_EXT = /\.(ogg|opus|oga|wav|mp3|m4a|aac|amr|flac|aiff)$/i;
+
+  audioToggle.addEventListener("click", function () {
+    var open = audiopane.hidden;
+    audiopane.hidden = !open;
+    audioToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  pickBtn.addEventListener("click", function () { audioFile.click(); });
+
+  function fmtSize(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " KB";
+    return (n / 1024 / 1024).toFixed(1) + " MB";
+  }
+  function fmtDur(sec) {
+    if (!isFinite(sec) || sec < 0) return "";
+    var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function renderName() {
+    audioName.textContent = nameBase + (durText ? " · " + durText : "");
+  }
+
+  // 按文件内容判断真实容器（不看扩展名）。MP4 / MOV / M4A 同属 ftyp 容器，
+  // 都按「需要本机提取音轨」处理，不必强行区分有没有画面。
+  function probeFormat(file) {
+    return new Promise(function (resolve) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var b = new Uint8Array(fr.result || new ArrayBuffer(0));
+        function s(o, n) {
+          var t = "";
+          for (var i = 0; i < n; i++) t += String.fromCharCode(b[o + i] || 0);
+          return t;
+        }
+        var tag;
+        if (s(0, 4) === "OggS") tag = "Ogg Opus";
+        else if (s(0, 4) === "RIFF" && s(8, 4) === "WAVE") tag = "WAV";
+        else if (s(0, 4) === "RIFF" && s(8, 4) === "AVI ") tag = "AVI";
+        else if (s(4, 4) === "ftyp") {
+          var brand = s(8, 4);
+          if (/^qt/i.test(brand)) tag = "MOV";
+          else if (/M4V|3gp|3g2/i.test(brand)) tag = "MP4 视频";
+          else tag = "MP4 / M4A";
+        }
+        else if (s(0, 3) === "ID3" || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0)) tag = "MP3";
+        else if (b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3) tag = "WebM / MKV";
+        else if (s(0, 3) === "FLV") tag = "FLV";
+        else if (s(0, 6) === "#!AMR\n") tag = "AMR";
+        else tag = "未知格式";
+        resolve(tag);
+      };
+      fr.onerror = function () { resolve("未知格式"); };
+      fr.readAsArrayBuffer(file.slice(0, 32));
+    });
+  }
+
+  function previewMedia(f, isVideo) {
+    if (mediaURL) { try { URL.revokeObjectURL(mediaURL); } catch (e) {} mediaURL = null; }
+    [audioPreview, videoPreview].forEach(function (el) {
+      try { el.pause(); } catch (e) {}
+      el.removeAttribute("src");
+      try { el.load(); } catch (e) {}
+      el.hidden = true;
+      el.onloadedmetadata = null;
+      el.onerror = null;
+    });
+    if (!f) return;
+    mediaURL = URL.createObjectURL(f);
+    var el = isVideo ? videoPreview : audioPreview;
+    el.src = mediaURL;
+    el.hidden = false;
+    el.onerror = function () { el.hidden = true; };
+    el.onloadedmetadata = function () {
+      if (el.duration && isFinite(el.duration)) {
+        durText = fmtDur(el.duration);
+        renderName();
+      }
+    };
+  }
+
+  audioFile.addEventListener("change", function () {
+    var f = audioFile.files && audioFile.files[0];
+    asrBtn.disabled = !f;
+    setStatus("");
+    durText = "";
+    if (!f) {
+      formatTag = ""; nameBase = "";
+      renderName();
+      previewMedia(null, false);
+      return;
+    }
+    nameBase = f.name + " · " + fmtSize(f.size);
+    renderName();
+    probeFormat(f).then(function (tag) {
+      formatTag = tag;
+      if (!audioFile.files || audioFile.files[0] !== f) return;
+      nameBase = f.name + " · " + fmtSize(f.size) + " · " + tag;
+      renderName();
+      var videoTag = /MP4 视频|MOV|WebM \/ MKV|AVI|FLV|3GP/.test(tag);
+      var isVideo = AUDIO_EXT.test(f.name) ? false : (VIDEO_EXT.test(f.name) || videoTag);
+      previewMedia(f, isVideo);
+    });
+  });
+
+  // 官方错误码：400 格式/缺 file、408 上传超时、413 超 8 MiB、429 并发超限、503 繁忙、504 超时
+  function asrError(status, d, raw) {
+    var map = {
+      400: "音频格式不支持：仅支持 Ogg Opus（.ogg/.opus）或 16 位 PCM WAV",
+      408: "上传超时，请重试",
+      413: "文件超过 8 MiB 上限",
+      429: "请求过多，请稍后重试",
+      503: "服务繁忙，请稍后重试",
+      504: "识别超时，请重试"
+    };
+    if (status === 401) return "DeepSeek Key 无效，请在设置里检查";
+    if (map[status]) return map[status];
+    var m = d && d.error && (d.error.message || (typeof d.error === "string" ? d.error : ""));
+    if (m) return m;
+    return "转写失败 " + status + "：" + String(raw).slice(0, 160);
+  }
+
+  // ===== 本机提取音轨：浏览器解码后重编码成 16 位 PCM WAV =====
+  // 官方单次上限 120 秒 / 8 MiB；单声道 16k/16bit，110 秒约 3.52 MB，超长时按段拆分。
+  var ASR_RATE = 16000;
+  var SEG_SEC = 110;
+  var SEG_SAMPLES = SEG_SEC * ASR_RATE;
+
+  function readArrayBuffer(file) {
+    if (typeof file.arrayBuffer === "function") return file.arrayBuffer();
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(fr.result); };
+      fr.onerror = function () { rej(new Error("读取文件失败")); };
+      fr.readAsArrayBuffer(file);
+    });
+  }
+
+  function decodeAudio(buf) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return Promise.reject(new Error("当前浏览器不支持音频解码"));
+    var ctx = new AC();
+    // iOS Safari 新建的 AudioContext 常处于 suspended，先 resume 再解码；
+    // 用 300ms 超时兜底，避免无手势场景下 resume 一直 pending 卡住转写
+    var ready = (ctx.state === "suspended" && ctx.resume)
+      ? Promise.race([
+          ctx.resume().catch(function () {}),
+          new Promise(function (r) { setTimeout(r, 300); })
+        ])
+      : Promise.resolve();
+    return ready.then(function () {
+      return new Promise(function (res, rej) {
+        var p;
+        try { p = ctx.decodeAudioData(buf, res, rej); } catch (e) { return rej(e); }
+        if (p && typeof p.then === "function") p.then(res, rej);
+      });
+    }).then(function (d) {
+      try { ctx.close(); } catch (e) {}
+      return d;
+    }, function (e) {
+      try { ctx.close(); } catch (e2) {}
+      throw e;
+    });
+  }
+
+  // 左右声道混合为单声道，并线性插值降采样到 16000 Hz
+  function downmixResample(decoded, target) {
+    var ch0 = decoded.getChannelData(0);
+    var ch1 = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : null;
+    var ratio = decoded.sampleRate / target;
+    var len = Math.ceil(decoded.duration * target);
+    var outArr = new Float32Array(len);
+    for (var i = 0; i < len; i++) {
+      var pos = i * ratio;
+      var i0 = Math.floor(pos);
+      if (i0 >= ch0.length) { outArr[i] = 0; continue; }
+      var i1 = Math.min(i0 + 1, ch0.length - 1);
+      var f = pos - i0;
+      var a = ch0[i0] + (ch0[i1] - ch0[i0]) * f;
+      if (ch1) {
+        var b = ch1[i0] + (ch1[i1] - ch1[i0]) * f;
+        a = (a + b) / 2;
+      }
+      outArr[i] = a;
+    }
+    return outArr;
+  }
+
+  function encodeWav(samples, rate) {
+    var n = samples.length;
+    var ab = new ArrayBuffer(44 + n * 2);
+    var v = new DataView(ab);
+    function putStr(o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); }
+    putStr(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); putStr(8, "WAVE");
+    putStr(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+    v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    putStr(36, "data"); v.setUint32(40, n * 2, true);
+    var o = 44;
+    for (var i = 0; i < n; i++) {
+      var x = Math.max(-1, Math.min(1, samples[i]));
+      v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7FFF, true);
+      o += 2;
+    }
+    return new Blob([ab], { type: "audio/wav" });
+  }
+
+  function toSamples(file) {
+    return readArrayBuffer(file).then(function (buf) {
+      return decodeAudio(buf);
+    }).then(function (decoded) {
+      if (!decoded.duration || decoded.length < 1) {
+        throw new Error("未检测到音轨或音频为空");
+      }
+      return downmixResample(decoded, ASR_RATE);
+    });
+  }
+
+  // 官方 ASR 只接受 file 字段，无 model / language 参数，语种自动识别
+  function postAsr(blob, filename) {
+    var fd = new FormData();
+    fd.append("file", blob, filename);
+    return fetch(ASR_API, {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + (sg("dsKey") || "").trim() },
+      body: fd
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var d = null;
+        try { d = JSON.parse(t); } catch (e) {}
+        if (!r.ok) {
+          var err = new Error(asrError(r.status, d, t));
+          err.status = r.status;
+          throw err;
+        }
+        if (d && d.error) throw new Error(asrError(r.status, d, t));
+        return d || {};
+      });
+    }, function (e) {
+      throw new Error("网络请求失败：" + e.message);
+    });
+  }
+
+  // 超过 110 秒时按段转写，逐段拼接文本，再一次性翻译整段内容
+  function transcribeSamples(samples) {
+    var total = Math.max(1, Math.ceil(samples.length / SEG_SAMPLES));
+    var acc = "";
+    var chain = Promise.resolve();
+    for (var i = 0; i < total; i++) {
+      (function (idx) {
+        chain = chain.then(function () {
+          setStatus(total > 1 ? "转写中… " + (idx + 1) + "/" + total : "转写中…", "");
+          var part = samples.subarray(idx * SEG_SAMPLES, Math.min((idx + 1) * SEG_SAMPLES, samples.length));
+          var wav = encodeWav(part, ASR_RATE);
+          if (wav.size > ASR_MAX) throw new Error("分段超过 8 MiB 上限");
+          return postAsr(wav, "voice.wav");
+        }).then(function (d) {
+          var t = typeof d.text === "string" ? d.text.trim() : "";
+          if (t) acc += (acc ? " " : "") + t;
+        });
+      })(i);
+    }
+    return chain.then(function () { return { text: acc }; });
+  }
+
+  function convertAndTranscribe(f) {
+    setStatus("正在本机提取音轨…", "");
+    return toSamples(f).catch(function (e) {
+      throw new Error("本机提取音轨失败（" + (e.message || "格式不支持") +
+        "）；请确认视频有声音，或改用 mp4(H.264+AAC) / .ogg / .wav 文件");
+    }).then(transcribeSamples);
+  }
+
+  function doAsr() {
+    if (asrBusy) return;
+    var f = audioFile.files && audioFile.files[0];
+    if (!f) return setStatus("请先选择文件", "bad");
+    if (!(sg("dsKey") || "").trim()) return setStatus("请先在设置里填 DeepSeek Key", "bad");
+
+    // Ogg Opus / WAV 是 ASR 原生支持的格式，先直传（iPhone 上 Safari 解不了 Ogg 也能用）；
+    // 其余（含所有视频容器）一律本机提取音轨后转 WAV。
+    var direct = (formatTag === "Ogg Opus" || formatTag === "WAV") && f.size <= ASR_MAX;
+
+    asrBusy = true;
+    asrBtn.textContent = "…";
+    asrBtn.disabled = true;
+
+    var first;
+    if (direct) {
+      setStatus("转写中…", "");
+      first = postAsr(f, f.name || "voice.ogg");
+    } else {
+      first = convertAndTranscribe(f);
+    }
+
+    first.catch(function (e) {
+      // 直传被拒（格式 / 大小 / 超时，或超过 120 秒）时，再走本机提取音轨 + 分段
+      if (direct && (e.status === 400 || e.status === 408 || e.status === 413 || e.status === 504)) {
+        return convertAndTranscribe(f);
+      }
+      throw e;
+    }).then(function (d) {
+      var text = typeof d.text === "string" ? d.text.trim() : "";
+      if (!text) throw new Error("转写结果为空（没有识别到语音）");
+      src.value = text;
+      clearOutput();
+      audiopane.hidden = true;
+      audioToggle.setAttribute("aria-expanded", "false");
+      // 沿用 v4：客户音视频（西/葡等）→ 中文。方向临时切换、不写进记忆，
+      // 下次打开仍是用户原来的默认语言对。ASR 自动识别语种，正配合「自动检测」。
+      setLang("src", "自动检测", true);
+      setLang("tgt", "中文", true);
+      doTranslate();
+    }).catch(function (e) {
+      setStatus(e.message || "转写失败", "bad");
+    }).then(function () {
+      asrBusy = false;
+      asrBtn.textContent = "转写并翻译";
+      asrBtn.disabled = !(audioFile.files && audioFile.files[0]);
+    });
+  }
+  asrBtn.addEventListener("click", doAsr);
+
+  // ===== 事件 =====
+  transBtn.addEventListener("click", doTranslate);
+  $("swapBtn").addEventListener("click", swapLangs);
+  copyBtn.addEventListener("click", doCopy);
+  shareBtn.addEventListener("click", doShare);
+
+  // ===== 设置弹层 =====
+  var overlay = $("overlay");
+  function openSettings() { overlay.hidden = false; }
+  function closeSettings() { overlay.hidden = true; }
+  $("toSettings").addEventListener("click", openSettings);
+  $("closeSettings").addEventListener("click", closeSettings);
+  overlay.addEventListener("click", function (e) { if (e.target === overlay) closeSettings(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSettings(); });
+
+  // ===== 设置 =====
+  var apiKeyEl = $("apiKey"), modelEl = $("model"), setStatusEl = $("setStatus");
+  function setSetStatus(text, ok) {
+    setStatusEl.textContent = text;
+    setStatusEl.style.color = ok ? "var(--ok)" : "var(--danger)";
+  }
+  function saveAll() {
+    ss("dsKey", apiKeyEl.value.trim());
+    ss("dsModel", modelEl.value);
+  }
+  apiKeyEl.value = sg("dsKey") || "";
+  modelEl.value = sg("dsModel") || "deepseek-chat";
+
+  $("saveBtn").addEventListener("click", function () {
+    saveAll();
+    setSetStatus("已保存", true);
+  });
+
+  $("testBtn").addEventListener("click", function () {
+    if (!apiKeyEl.value.trim()) return setSetStatus("请填 DeepSeek Key", false);
+    saveAll();
+    setSetStatus("连接中…", true);
+    callDeepSeek({
+      model: sg("dsModel") || "deepseek-chat",
+      messages: [{ role: "user", content: "回复两个字：成功" }],
+      max_tokens: 10
+    }).then(function () {
+      setSetStatus("DeepSeek 连接成功", true);
+    }).catch(function (e) {
+      setSetStatus("连接失败：" + e.message, false);
+    });
+  });
+
+  initLang("src", "中文");
+  initLang("tgt", "西班牙语");
+})();
+</script>
+</body>
+</html>
